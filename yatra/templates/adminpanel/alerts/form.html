@@ -1,0 +1,77 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:alerts_list' %}">Alerts</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-bell me-2"></i>{{ title }} Alert</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.road.id_for_label }}" class="form-label fw-bold">Road <span class="text-danger">*</span></label>
+                            {{ form.road }}
+                            {% if form.road.errors %}<div class="invalid-feedback d-block">{{ form.road.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label fw-bold">Title <span class="text-danger">*</span></label>
+                            {{ form.title }}
+                            {% if form.title.errors %}<div class="invalid-feedback d-block">{{ form.title.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.message.id_for_label }}" class="form-label fw-bold">Message <span class="text-danger">*</span></label>
+                            {{ form.message }}
+                            {% if form.message.errors %}<div class="invalid-feedback d-block">{{ form.message.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.severity.id_for_label }}" class="form-label fw-bold">Severity <span class="text-danger">*</span></label>
+                                {{ form.severity }}
+                                {% if form.severity.errors %}<div class="invalid-feedback d-block">{{ form.severity.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.expires_at.id_for_label }}" class="form-label fw-bold">Expires At (Optional)</label>
+                                {{ form.expires_at }}
+                                {% if form.expires_at.errors %}<div class="invalid-feedback d-block">{{ form.expires_at.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-{{ action|lower }}{% if action == 'Create' %}-circle{% else %}-check{% endif %} me-2"></i>{{ action }} Alert
+                            </button>
+                            <a href="{% url 'adminpanel:alerts_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,687 @@
+/**
+ * YATRA - Custom Styles
+ * Clean, modern, mobile-friendly Bootstrap 5 customizations
+ */
+
+/* ============================================
+   CSS Variables / Custom Properties
+   ============================================ */
+:root {
+    --yatra-primary: #0d6efd;
+    --yatra-primary-rgb: 13, 110, 253;
+    --yatra-success: #28a745;
+    --yatra-warning: #ffc107;
+    --yatra-info: #0dcaf0;
+    --yatra-danger: #dc3545;
+    --yatra-dark: #212529;
+    --yatra-landslide: #6c4a2b;
+    --bs-border-radius-lg: 1rem;
+    --bs-border-radius-xl: 1.5rem;
+}
+
+/* ============================================
+   Global Styles
+   ============================================ */
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+}
+
+/* ============================================
+   Card Enhancements
+   ============================================ */
+.card {
+    border-radius: var(--bs-border-radius-lg);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.card-header {
+    border-radius: var(--bs-border-radius-lg) var(--bs-border-radius-lg) 0 0 !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.card.shadow-sm:hover {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Border-start accent cards */
+.border-start.border-3 {
+    border-left-width: 4px !important;
+}
+
+/* ============================================
+   Badge Styles
+   ============================================ */
+.badge {
+    font-weight: 500;
+    padding: 0.4em 0.75em;
+    border-radius: 0.5rem;
+}
+
+.badge.fs-6 {
+    font-size: 0.85rem !important;
+}
+
+.bg-landslide {
+    background-color: var(--yatra-landslide) !important;
+}
+
+/* Status badge colors matching YATRA settings */
+.badge-status-open { background-color: var(--yatra-success) !important; }
+.badge-status-congested { background-color: var(--yatra-warning) !important; color: #000 !important; }
+.badge-status-under_construction { background-color: var(--yatra-info) !important; }
+.badge-status-closed { background-color: var(--yatra-danger) !important; }
+.badge-status-landslide { background-color: var(--yatra-landslide) !important; }
+
+.badge-severity-low { background-color: var(--yatra-success) !important; }
+.badge-severity-medium { background-color: var(--yatra-warning) !important; color: #000 !important; }
+.badge-severity-high { background-color: var(--yatra-danger) !important; }
+.badge-severity-critical { background-color: var(--yatra-landslide) !important; }
+
+/* ============================================
+   Form Enhancements
+   ============================================ */
+.form-control, .form-select {
+    border-radius: 0.5rem;
+    border: 1px solid #dee2e6;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--yatra-primary);
+    box-shadow: 0 0 0 0.25rem rgba(var(--yatra-primary-rgb), 0.25);
+}
+
+.form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 0.4rem;
+}
+
+.form-text {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.input-group-text {
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+}
+
+/* File input styling */
+.form-control[type="file"] {
+    padding: 0.5rem;
+}
+
+/* ============================================
+   Button Enhancements
+   ============================================ */
+.btn {
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+
+.btn-lg {
+    padding: 0.75rem 1.5rem;
+    font-size: 1.05rem;
+}
+
+.btn-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #0b5ed7 0%, #0a58ca 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.4);
+}
+
+.btn-outline-primary:hover {
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   Table Enhancements
+   ============================================ */
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(var(--yatra-primary-rgb), 0.03);
+}
+
+/* ============================================
+   Pagination
+   ============================================ */
+.pagination .page-link {
+    border-radius: 0.5rem;
+    margin: 0 2px;
+    border: 1px solid #dee2e6;
+    color: var(--yatra-primary);
+}
+
+.pagination .page-item.active .page-link {
+    background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    border-color: var(--yatra-primary);
+}
+
+.pagination .page-link:hover {
+    background-color: #e7f1ff;
+    border-color: var(--yatra-primary);
+}
+
+/* ============================================
+   Dropdown Menu
+   ============================================ */
+.dropdown-menu {
+    border-radius: 0.75rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.dropdown-item {
+    padding: 0.5rem 1rem;
+    transition: background-color 0.1s ease;
+}
+
+.dropdown-item:hover {
+    background-color: rgba(var(--yatra-primary-rgb), 0.1);
+    color: var(--yatra-primary);
+}
+
+.dropdown-divider {
+    margin: 0.5rem 0;
+}
+
+/* ============================================
+   Alert Enhancements
+   ============================================ */
+.alert {
+    border-radius: 0.75rem;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.alert .btn-close {
+    opacity: 0.7;
+}
+
+.alert .btn-close:hover {
+    opacity: 1;
+}
+
+/* ============================================
+   Map Styles
+   ============================================ */
+.leaflet-container {
+    font-family: inherit;
+    font-size: 0.9rem;
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.leaflet-popup-content {
+    margin: 0.5rem 0.75rem;
+    line-height: 1.5;
+}
+
+.leaflet-popup-tip {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Custom marker icons */
+.custom-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.custom-marker .marker-inner {
+    width: 36px;
+    height: 36px;
+    border-radius: 50% 50% 50% 0;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transform: rotate(-45deg);
+}
+
+.custom-marker .marker-inner::before {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px;
+    height: 10px;
+    background: white;
+    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.custom-marker-origin .marker-inner { background: var(--yatra-success) !important; }
+.custom-marker-destination .marker-inner { background: var(--yatra-danger) !important; }
+.custom-marker-user .marker-inner { background: var(--yatra-primary) !important; }
+
+.custom-marker-origin .marker-inner::before { background: var(--yatra-success) !important; }
+.custom-marker-destination .marker-inner::before { background: var(--yatra-danger) !important; }
+.custom-marker-user .marker-inner::before { background: var(--yatra-primary) !important; }
+
+/* Map legend */
+.map-legend {
+    background: white;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    max-width: 220px;
+}
+
+.map-legend .card-header {
+    background: white !important;
+    border-bottom: 1px solid #eee;
+}
+
+.map-legend .card-body {
+    padding: 0.75rem 1rem;
+}
+
+/* ============================================
+   Navigation Page Specific
+   ============================================ */
+.route-info-panel {
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    padding: 1.5rem;
+}
+
+.route-info-panel .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--yatra-primary);
+}
+
+.route-info-panel .stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+#route-warnings .alert {
+    border-radius: 0.5rem;
+}
+
+/* Search inputs on navigation page */
+.search-input-wrapper {
+    position: relative;
+}
+
+.search-input-wrapper .form-control {
+    padding-left: 2.5rem;
+}
+
+.search-input-wrapper .search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    pointer-events: none;
+}
+
+.search-results-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 0 0 0.5rem 0.5rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    z-index: 1000;
+    max-height: 300px;
+    overflow-y: auto;
+    display: none;
+}
+
+.search-results-dropdown.show {
+    display: block;
+}
+
+.search-result-item {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.1s;
+    border-bottom: 1px solid #f1f1f1;
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item:hover,
+.search-result-item.selected {
+    background-color: #f8f9fa;
+}
+
+.search-result-item .result-name {
+    font-weight: 500;
+    color: #212529;
+}
+
+.search-result-item .result-address {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+/* ============================================
+   Auth Pages
+   ============================================ */
+.auth-page {
+    min-height: calc(100vh - 200px);
+    display: flex;
+    align-items: center;
+    padding: 3rem 0;
+}
+
+.auth-card {
+    border: none;
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.auth-card .card-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+    color: white;
+    border: none;
+    padding: 2rem;
+    text-align: center;
+}
+
+.auth-card .card-body {
+    padding: 2.5rem;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    margin: 1.5rem 0;
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #dee2e6;
+}
+
+.auth-divider span {
+    padding: 0 1rem;
+}
+
+/* ============================================
+   Dashboard Stats
+   ============================================ */
+.stat-card {
+    border-radius: 1rem;
+    transition: all 0.2s ease;
+}
+
+.stat-card .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stat-card .stat-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================
+   Admin Panel Sidebar (if using)
+   ============================================ */
+.admin-sidebar {
+    min-height: calc(100vh - 56px);
+    background: #f8f9fa;
+    border-right: 1px solid #dee2e6;
+}
+
+.admin-sidebar .nav-link {
+    color: #495057;
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    margin: 0.25rem 0.5rem;
+    transition: all 0.15s ease;
+}
+
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+    background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    color: white;
+}
+
+.admin-sidebar .nav-link i {
+    width: 1.25rem;
+    text-align: center;
+}
+
+/* ============================================
+   Responsive Adjustments
+   ============================================ */
+@media (max-width: 767.98px) {
+    .hero-section {
+        padding: 3rem 0;
+        text-align: center;
+    }
+
+    .hero-section .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .auth-card .card-body {
+        padding: 1.5rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .table-responsive {
+        border: none;
+    }
+
+    .btn-lg {
+        padding: 0.6rem 1.2rem;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .navbar-brand {
+        font-size: 1.25rem !important;
+    }
+
+    .display-4 {
+        font-size: 2rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem !important;
+    }
+}
+
+/* ============================================
+   Print Styles
+   ============================================ */
+@media print {
+    .navbar, .footer, .btn, .pagination, .dropdown, .alert-dismissible {
+        display: none !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+    }
+
+    .map-container {
+        display: none !important;
+    }
+}
+
+/* ============================================
+   Animation Classes
+   ============================================ */
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-up {
+    animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* Loading spinner in buttons */
+.spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+}
+
+/* ============================================
+   Utility Classes
+   ============================================ */
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.text-truncate-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%) !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+    outline: 2px solid var(--yatra-primary);
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .card {
+        border-width: 2px;
+    }
+
+    .btn {
+        border-width: 2px;
+    }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,0 +1,343 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ road.name }} - YATRA{% endblock %}
+
+{% block extra_css %}
+<style>
+    #road-map { height: 400px; border-radius: 1rem; }
+    .info-card { border-left: 4px solid; }
+    .condition-timeline { position: relative; padding-left: 2rem; }
+    .condition-timeline::before {
+        content: '';
+        position: absolute;
+        left: 0.7rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #dee2e6;
+    }
+    .timeline-item { position: relative; padding-bottom: 2rem; }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -2rem;
+        top: 0.25rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #dee2e6;
+    }
+    .traffic-bar {
+        height: 8px;
+        border-radius: 4px;
+        transition: width 0.5s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'roads:list' %}">Road Conditions</a></li>
+            <li class="breadcrumb-item active">{{ road.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                <h1 class="fw-bold mb-0">{{ road.name }}</h1>
+                <span class="badge bg-secondary">{{ road.highway_code }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-3 text-muted">
+                <span><i class="bi bi-geo-alt me-1"></i>{{ road.start_point }} → {{ road.end_point }}</span>
+                <span><i class="bi bi-map me-1"></i>{{ road.get_district_display }}</span>
+                <span><i class="bi bi-rulers me-1"></i>{{ road.length_km }} km</span>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            {% if current_condition %}
+            <span class="badge badge-status-{{ current_condition.status }} fs-6 px-3 py-2">
+                {{ current_condition.get_status_display }}
+            </span>
+            {% else %}
+            <span class="badge bg-secondary fs-6 px-3 py-2">Unknown</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Current Status Card -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card info-card shadow-sm" style="border-left-color: {% if current_condition %}{% if current_condition.status == 'open' %}#28a745{% elif current_condition.status == 'congested' %}#ffc107{% elif current_condition.status == 'under_construction' %}#0dcaf0{% elif current_condition.status == 'closed' %}#dc3545{% elif current_condition.status == 'landslide' %}#6c4a2b{% else %}#6c757d{% endif %}{% else %}#6c757d{% endif %};">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Current Status</h5>
+                        <small class="text-muted">Updated {{ current_condition.reported_at|timesince }} ago</small>
+                    </div>
+                    {% if current_condition %}
+                    <p class="mb-2">{{ current_condition.description }}</p>
+                    <div class="row g-3">
+                        {% if current_condition.expected_reopen %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Expected Reopen</small>
+                            <div class="fw-semibold text-warning"><i class="bi bi-clock me-1"></i>{{ current_condition.expected_reopen|date:"M d, Y H:i" }}</div>
+                        </div>
+                        {% endif %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Verified</small>
+                            <div class="fw-semibold {% if current_condition.is_verified %}text-success{% else %}text-warning{% endif %}">
+                                <i class="bi bi-{% if current_condition.is_verified %}check-circle{% else %}clock{% endif %} me-1"></i>
+                                {% if current_condition.is_verified %}Yes{% else %}Pending{% endif %}
+                                {% if current_condition.verified_by %}· by {{ current_condition.verified_by.full_name }}{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">No recent condition update available.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-map me-2"></i>Location</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div id="road-map"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Traffic & Landslide Zones -->
+    <div class="row g-4 mb-4">
+        <!-- Traffic -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-car-front me-2"></i>Traffic Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if current_traffic %}
+                    <div class="text-center mb-3">
+                        <span class="badge {{ current_traffic.badge_class }} fs-6 px-4 py-3">
+                            <i class="bi bi-speedometer2 me-1"></i>{{ current_traffic.get_level_display }}
+                        </span>
+                    </div>
+                    <div class="progress mb-3" style="height: 12px;">
+                        <div class="traffic-bar bg-{% if current_traffic.level == 'low' %}success{% elif current_traffic.level == 'moderate' %}warning{% else %}danger{% endif %}"
+                             style="width: {% if current_traffic.level == 'low' %}33%{% elif current_traffic.level == 'moderate' %}66%{% else %}100%{% endif %};"></div>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Low</span>
+                        <span>Moderate</span>
+                        <span>Heavy</span>
+                    </div>
+                    {% if current_traffic.notes %}
+                    <hr>
+                    <p class="small mb-0">{{ current_traffic.notes }}</p>
+                    {% endif %}
+                    <div class="text-muted small mt-2">
+                        Updated {{ current_traffic.updated_at|timesince }} ago by {{ current_traffic.updated_by.full_name|default:"Admin" }}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-3 text-muted">
+                        <i class="bi bi-car-front fs-1"></i>
+                        <p class="mb-0 mt-2">No traffic data available</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Landslide Zones -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Landslide Zones</h5>
+                    <span class="badge bg-secondary">{{ landslide_zones.count }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if landslide_zones %}
+                    <div class="list-group list-group-flush">
+                        {% for zone in landslide_zones %}
+                        <div class="list-group-item border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ zone.location_name }}</h6>
+                                    <small class="text-muted">{{ zone.road.name }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge badge-severity-{{ zone.severity }} me-1">{{ zone.get_severity_display }}</span>
+                                    <span class="badge bg-{% if zone.status == 'active' %}danger{% elif zone.status == 'monitoring' %}warning{% else %}success{% endif %}">{{ zone.get_status_display }}</span>
+                                </div>
+                            </div>
+                            {% if zone.description %}
+                            <p class="small text-muted mb-0 mt-1">{{ zone.description }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-check-circle fs-1 text-success"></i>
+                        <p class="mb-0 mt-2">No active landslide zones</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Alerts -->
+    {% if alerts %}
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bell me-2 text-warning"></i>Active Alerts ({{ alerts.count }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for alert in alerts %}
+                        <a href="{% url 'reports_alerts:alert_detail' alert.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge {{ alert.badge_class }} me-2">{{ alert.get_severity_display }}</span>
+                                    <strong class="d-block">{{ alert.title }}</strong>
+                                    <small class="text-muted">{{ alert.message|truncatechars:100 }}</small>
+                                </div>
+                                <small class="text-muted">{{ alert.created_at|timesince }} ago</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Condition History -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Condition History</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if conditions_history %}
+                    <div class="condition-timeline">
+                        {% for condition in conditions_history %}
+                        <div class="timeline-item px-3 py-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge badge-status-{{ condition.status }} me-2">{{ condition.get_status_display }}</span>
+                                    <strong>{{ condition.description|truncatechars:80 }}</strong>
+                                </div>
+                                <div class="text-end">
+                                    <div class="small text-muted">{{ condition.reported_at|date:"M d, Y H:i" }}</div>
+                                    {% if condition.is_verified %}
+                                    <div class="small text-success"><i class="bi bi-check-circle me-1"></i>Verified</div>
+                                    {% else %}
+                                    <div class="small text-warning"><i class="bi bi-clock me-1"></i>Pending</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-clock-history fs-1"></i>
+                        <p class="mb-0 mt-2">No condition history available</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'navigation:navigation' %}?origin={{ road.latitude }},{{ road.longitude }}" class="btn btn-primary">
+                    <i class="bi bi-signpost-fill me-2"></i>Navigate from Here
+                </a>
+                <a href="{% url 'navigation:navigation' %}?dest={{ road.latitude }},{{ road.longitude }}" class="btn btn-outline-primary">
+                    <i class="bi bi-signpost me-2"></i>Navigate to Here
+                </a>
+                <a href="{% url 'reports_alerts:submit_report' %}?road={{ road.pk }}" class="btn btn-outline-success">
+                    <i class="bi bi-plus-circle me-2"></i>Submit Report
+                </a>
+                <a href="{% url 'roads:list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Back to Roads
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize road detail map
+    const map = YATRA_MAP.init('road-map', {
+        defaultCenter: [{{ map_center_lat }}, {{ map_center_lng }}],
+        defaultZoom: 12,
+    });
+
+    // Add road marker
+    const roadMarker = L.marker([{{ map_center_lat }}, {{ map_center_lng }}], {
+        icon: YATRA_MAP.createMarkerIcon('road', '🛣️'),
+    }).addTo(map);
+
+    roadMarker.bindPopup(`
+        <div class="road-popup">
+            <h6 class="mb-1">{{ road.name }}</h6>
+            <small class="text-muted">{{ road.highway_code }}</small>
+            <hr class="my-2">
+            {% if current_condition %}
+            <span class="badge" style="background-color: {% if current_condition.status == 'open' %}#28a745{% elif current_condition.status == 'congested' %}#ffc107{% elif current_condition.status == 'under_construction' %}#0dcaf0{% elif current_condition.status == 'closed' %}#dc3545{% elif current_condition.status == 'landslide' %}#6c4a2b{% endif }">
+                {{ current_condition.get_status_display }}
+            </span>
+            {% endif %}
+        </div>
+    `, { maxWidth: 250 }).openPopup();
+
+    // Add landslide zone markers
+    {% for zone in landslide_zones %}
+    L.circleMarker([{{ zone.latitude }}, {{ zone.longitude }}], {
+        radius: 10,
+        fillColor: '{{ zone.severity|yesno:"#dc3545,#ffc107,#dc3545,#6c4a2b" }}',
+        color: '#fff',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9,
+    }).addTo(map).bindPopup(`
+        <div class="landslide-popup">
+            <h6 class="mb-1 text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ zone.location_name }}</h6>
+            <hr class="my-2">
+            <span class="badge bg-{{ zone.severity|yesno:"success,warning,danger,dark" }}">{{ zone.get_severity_display }}</span>
+            <span class="badge bg-secondary ms-1">{{ zone.get_status_display }}</span>
+            {% if zone.description %}<div class="mt-2 small">{{ zone.description }}</div>{% endif %}
+        </div>
+    `, { maxWidth: 250 });
+    {% endfor %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Login - YATRA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-page {
+        min-height: calc(100vh - 160px);
+        display: flex;
+        align-items: center;
+        padding: 2rem 0;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        background-color: #ffffff;
+        overflow: hidden;
+    }
+
+    .auth-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 1px solid #e2e8f0;
+        padding: 1.75rem 2rem 1.5rem;
+        text-align: center;
+    }
+
+    .auth-icon-badge {
+        width: 48px;
+        height: 48px;
+        background-color: #e0f2fe;
+        color: #0284c7;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .auth-body {
+        padding: 2rem;
+    }
+
+    /* Ensures Django's default form inputs match Bootstrap styling cleanly */
+    .auth-form input[type="text"],
+    .auth-form input[type="email"],
+    .auth-form input[type="password"] {
+        display: block;
+        width: 100%;
+        padding: 0.65rem 0.9rem;
+        font-size: 0.95rem;
+        color: #1e293b;
+        background-color: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .auth-form input:focus {
+        background-color: #ffffff;
+        border-color: #0284c7;
+        outline: 0;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .password-wrapper {
+        position: relative;
+    }
+
+    .password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #64748b;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .password-toggle:hover {
+        color: #0f172a;
+    }
+
+    .btn-auth-primary {
+        background-color: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+        font-weight: 600;
+        padding: 0.7rem 1rem;
+        border-radius: 10px;
+        transition: all 0.15s ease;
+    }
+
+    .btn-auth-primary:hover {
+        background-color: #0369a1;
+        border-color: #0369a1;
+        transform: translateY(-1px);
+    }
+
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 0.85rem;
+        margin: 1.5rem 0 1.25rem;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: '';
+        flex: 1;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .auth-divider span {
+        padding: 0 0.75rem;
+    }
+
+    .demo-box {
+        max-width: 440px;
+        margin: 1.25rem auto 0;
+        background-color: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        font-size: 0.82rem;
+        color: #475569;
+    }
+
+    .demo-pill {
+        cursor: pointer;
+        padding: 0.25rem 0.55rem;
+        border-radius: 6px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        transition: border-color 0.15s ease;
+    }
+
+    .demo-pill:hover {
+        border-color: #0284c7;
+        color: #0284c7;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container auth-page">
+    <div class="w-100">
+        <div class="card auth-card">
+            <div class="auth-header">
+                <div class="auth-icon-badge">
+                    <i class="bi bi-compass"></i>
+                </div>
+                <h4 class="mb-1 fw-bold text-dark">Welcome Back</h4>
+                <p class="mb-0 text-muted small">Sign in to continue to YATRA</p>
+            </div>
+
+            <div class="auth-body">
+                <form method="post" class="auth-form" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small rounded-3">
+                        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label fw-medium small text-secondary">
+                            Email Address
+                        </label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <div class="invalid-feedback d-block small">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="{{ form.password.id_for_label }}" class="form-label fw-medium small text-secondary mb-0">
+                                Password
+                            </label>
+                            <a href="#" class="small text-decoration-none" style="color: #0284c7;">Forgot password?</a>
+                        </div>
+                        <div class="password-wrapper">
+                            {{ form.password }}
+                            <button type="button" class="password-toggle" id="togglePassword" aria-label="Toggle password visibility">
+                                <i class="bi bi-eye" id="toggleIcon"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                        <div class="invalid-feedback d-block small">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input type="checkbox" name="remember" id="remember" class="form-check-input">
+                            <label class="form-check-label small text-muted" for="remember">Keep me signed in</label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-auth-primary">
+                            Sign In <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="auth-divider">
+                    <span>New to YATRA?</span>
+                </div>
+
+                <div class="d-grid">
+                    <a href="{% url 'accounts:register' %}" class="btn btn-outline-secondary rounded-3 fw-medium py-2">
+                        Create an Account
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-box text-center">
+            <div class="fw-semibold text-dark mb-2"><i class="bi bi-info-circle me-1"></i>Quick Demo Fill (Click to auto-fill)</div>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <span class="demo-pill" onclick="fillDemo('admin@yatra.com', 'admin123')">
+                    <strong>Admin:</strong> admin@yatra.com
+                </span>
+                <span class="demo-pill" onclick="fillDemo('user1@yatra.com', 'user123')">
+                    <strong>User:</strong> user1@yatra.com
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle password visibility
+    const toggleBtn = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('{{ form.password.id_for_label }}');
+    const toggleIcon = document.getElementById('toggleIcon');
+
+    if (toggleBtn && passwordInput) {
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.getAttribute('type') === 'password';
+            passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+            toggleIcon.classList.toggle('bi-eye');
+            toggleIcon.classList.toggle('bi-eye-slash');
+        });
+    }
+
+    // Auto-fill demo credentials on click
+    function fillDemo(email, pass) {
+        const userField = document.getElementById('{{ form.username.id_for_label }}');
+        if (userField && passwordInput) {
+            userField.value = email;
+            passwordInput.value = pass;
+        }
+    }
+</script>
+{% endblock %}

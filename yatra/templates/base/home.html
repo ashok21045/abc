@@ -1,0 +1,319 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}YATRA - Nepal Road Navigation System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+        color: white;
+        padding: 4rem 0;
+    }
+    .stat-card {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .map-container {
+        height: 400px;
+        border-radius: 1rem;
+        overflow: hidden;
+    }
+    .feature-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-3">Navigate Nepal Safely</h1>
+                <p class="lead mb-4 opacity-75">
+                    Real-time road conditions, traffic updates, landslide alerts, and navigation
+                    for safer travel across Nepal's highways.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{% url 'roads:list' %}" class="btn btn-light btn-lg px-4 fw-semibold">
+                        <i class="bi bi-road me-2"></i>Check Road Conditions
+                    </a>
+                    <a href="{% url 'navigation:navigation' %}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                        <i class="bi bi-signpost-fill me-2"></i>Get Directions
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 mt-4 mt-lg-0">
+                <!-- Stats Cards -->
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="stat-card bg-white text-primary h-100 p-3 text-center">
+                            <div class="fs-3 fw-bold">{{ stats.total_roads|default:"10+" }}</div>
+                            <div class="small opacity-75">Highway Sections</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card bg-white text-success h-100 p-3 text-center">
+                            <div class="fs-3 fw-bold">{{ stats.open_roads|default:"8" }}</div>
+                            <div class="small opacity-75">Currently Open</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card bg-white text-warning h-100 p-3 text-center">
+                            <div class="fs-3 fw-bold">{{ stats.closed_roads|default:"2" }}</div>
+                            <div class="small opacity-75">Closed/Landslide</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card bg-white text-info h-100 p-3 text-center">
+                            <div class="fs-3 fw-bold">{{ stats.active_alerts|default:"5" }}</div>
+                            <div class="small opacity-75">Active Alerts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Map Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2 class="fw-bold"><i class="bi bi-map-fill me-2"></i>Live Road Status Map</h2>
+                <p class="text-muted">Click markers for details. Green=Open, Orange=Congested, Blue=Construction, Red=Closed, Brown=Landslide</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-8">
+                <div id="home-map" class="map-container shadow"></div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-info-circle-fill me-2 text-primary"></i>Legend</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-success me-2 fs-6 px-3 py-2">Open</span>
+                            <small class="text-muted">Normal travel</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-warning text-dark me-2 fs-6 px-3 py-2">Congested</span>
+                            <small class="text-muted">Heavy traffic</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-info me-2 fs-6 px-3 py-2">Construction</span>
+                            <small class="text-muted">Road works</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-danger me-2 fs-6 px-3 py-2">Closed</span>
+                            <small class="text-muted">Not passable</small>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-dark me-2 fs-6 px-3 py-2">Landslide</span>
+                            <small class="text-muted">Landslide area</small>
+                        </div>
+                        <hr>
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="bi bi-exclamation-triangle-fill text-danger me-2 fs-5"></i>
+                            <small>Active landslide zone</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="fw-bold text-center mb-5">Why Choose YATRA?</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-primary bg-opacity-10 text-primary mx-auto mb-3">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h5 class="fw-bold">Verified Information</h5>
+                        <p class="text-muted small">All road conditions are verified by admins before publishing. Community reports are reviewed for accuracy.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-success bg-opacity-10 text-success mx-auto mb-3">
+                            <i class="bi bi-bell-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Real-time Alerts</h5>
+                        <p class="text-muted small">Get notified about road closures, landslides, and traffic incidents before you travel.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-info bg-opacity-10 text-info mx-auto mb-3">
+                            <i class="bi bi-signpost-split-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Smart Navigation</h5>
+                        <p class="text-muted small">Route planning with OSRM showing road warnings, distance, and estimated travel time.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-warning bg-opacity-10 text-warning mx-auto mb-3">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Community Reports</h5>
+                        <p class="text-muted small">Travelers can submit reports with photos and GPS location to help others.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Landslide Zones</h5>
+                        <p class="text-muted small">Track known landslide-prone areas with severity levels and current status.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-secondary bg-opacity-10 text-secondary mx-auto mb-3">
+                            <i class="bi bi-bookmark-heart-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Save Routes</h5>
+                        <p class="text-muted small">Save your frequent routes for quick access to conditions and alerts.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <div class="card bg-primary border-0 shadow-lg">
+                    <div class="card-body py-5">
+                        <h2 class="fw-bold text-white mb-3">Ready to Travel Smarter?</h2>
+                        <p class="text-white-50 mb-4">Join thousands of travelers using YATRA for safer journeys across Nepal.</p>
+                        <div class="d-flex gap-3 justify-content-center flex-wrap">
+                            {% if not user.is_authenticated %}
+                                <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg px-4 fw-semibold">
+                                    <i class="bi bi-person-plus me-2"></i>Get Started Free
+                                </a>
+                                <a href="{% url 'roads:list' %}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                                    <i class="bi bi-road me-2"></i>Explore Roads
+                                </a>
+                            {% else %}
+                                <a href="{% url 'navigation:navigation' %}" class="btn btn-light btn-lg px-4 fw-semibold">
+                                    <i class="bi bi-signpost-fill me-2"></i>Plan a Route
+                                </a>
+                                <a href="{% url 'reports_alerts:submit_report' %}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                                    <i class="bi bi-plus-circle me-2"></i>Submit Report
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Alerts Preview -->
+{% if recent_alerts %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold mb-0">Latest Alerts</h2>
+            <a href="{% url 'reports_alerts:alerts_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="row g-3">
+            {% for alert in recent_alerts|slice:":3" %}
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm border-start border-3" style="border-color: {{ alert.badge_class }} !important;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge {{ alert.badge_class }}">{{ alert.get_severity_display }}</span>
+                            <small class="text-muted">{{ alert.created_at|timesince }} ago</small>
+                        </div>
+                        <h6 class="fw-bold mb-1">{{ alert.title }}</h6>
+                        <p class="small text-muted mb-2">{{ alert.road.name }}</p>
+                        <a href="{% url 'reports_alerts:alert_detail' alert.pk %}" class="btn btn-sm btn-outline-primary">Read More</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Initialize the home map
+    const map = YATRA_MAP.init('home-map', {
+        defaultCenter: [27.7172, 85.3240],
+        defaultZoom: 8,
+    });
+
+    if (!map) {
+        console.error('Map initialization failed');
+        return;
+    }
+
+    // Load road conditions
+    fetch('/roads/map/data/')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to load road data');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.features) {
+                YATRA_MAP.loadRoadConditions(data.features);
+                console.log('Road markers loaded:', data.features.length);
+            }
+        })
+        .catch(error => console.error('Road map error:', error));
+
+});
+</script>
+{% endblock %}

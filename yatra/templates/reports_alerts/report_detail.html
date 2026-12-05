@@ -1,0 +1,150 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Report: {{ report.road.name }} - YATRA{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'reports_alerts:my_reports' %}">My Reports</a></li>
+            <li class="breadcrumb-item active">{{ report.road.name|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Report Card -->
+            <div class="card shadow-sm mb-4" style="border-left: 5px solid; border-left-color: {% if report.status == 'verified' %}#28a745{% elif report.status == 'pending' %}#ffc107{% else %}#dc3545{% endif %};">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge {{ report.badge_class }} fs-6 px-3 py-2 mb-2">{{ report.get_status_display }}</span>
+                            <span class="badge bg-secondary ms-2">{{ report.get_report_type_display }}</span>
+                            <h4 class="fw-bold mt-2 mb-1">{{ report.road.name }}</h4>
+                        </div>
+                        <small class="text-muted">{{ report.created_at|date:"F d, Y H:i" }}</small>
+                    </div>
+
+                    <p class="lead mb-3">{{ report.description }}</p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Road</small>
+                            <a href="{% url 'roads:detail' report.road.pk %}" class="fw-semibold">{{ report.road.name }}</a>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Highway</small>
+                            <span class="badge bg-secondary">{{ report.road.highway_code }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Submitted</small>
+                            <span>{{ report.created_at|date:"F d, Y H:i" }}</span>
+                        </div>
+                        {% if report.reviewed_at %}
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Reviewed</small>
+                            <span>{{ report.reviewed_at|date:"F d, Y H:i" }} by {{ report.reviewed_by.full_name }}</span>
+                        </div>
+                        {% endif %}
+                        {% if report.latitude and report.longitude %}
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Location</small>
+                            <span>{{ report.latitude }}, {{ report.longitude }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if report.admin_notes %}
+                    <hr>
+                    <div class="alert alert-info">
+                        <strong><i class="bi bi-person-badge me-1"></i>Admin Notes:</strong>
+                        <p class="mb-0 mt-1">{{ report.admin_notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Photo -->
+            {% if report.photo %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-image me-2"></i>Attached Photo</h5>
+                </div>
+                <div class="card-body text-center p-0">
+                    <img src="{{ report.photo.url }}" alt="Report photo" class="img-fluid" style="max-height: 500px;">
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Map -->
+            {% if report.latitude and report.longitude %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-map me-2"></i>Reported Location</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="report-map" style="height: 300px;"></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Actions -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-link-45deg me-2"></i>Related Actions</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'roads:detail' report.road.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-road me-2"></i>View Road Details
+                        </a>
+                        <a href="{% url 'navigation:navigation' %}?dest={{ report.road.latitude }},{{ report.road.longitude }}" class="btn btn-outline-success">
+                            <i class="bi bi-signpost me-2"></i>Navigate to Road
+                        </a>
+                        <a href="{% url 'reports_alerts:submit_report' %}?road={{ report.road.pk }}" class="btn btn-outline-warning">
+                            <i class="bi bi-plus-circle me-2"></i>Submit Follow-up
+                        </a>
+                        <a href="{% url 'reports_alerts:my_reports' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Back to Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if report.latitude and report.longitude %}
+    const map = YATRA_MAP.init('report-map', {
+        defaultCenter: [{{ report.latitude }}, {{ report.longitude }}],
+        defaultZoom: 13,
+    });
+
+    const marker = L.marker([{{ report.latitude }}, {{ report.longitude }}], {
+        icon: L.divIcon({
+            className: 'custom-marker',
+            html: '<div class="marker-inner">📍</div>',
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+        })
+    }).addTo(map);
+
+    marker.bindPopup(`
+        <div class="road-popup">
+            <h6 class="mb-1">{{ report.road.name }}</h6>
+            <small class="text-muted">{{ report.get_report_type_display }}</small>
+            <hr class="my-2">
+            <span class="badge {{ report.badge_class }}">{{ report.get_status_display }}</span>
+            <p class="small mt-2 mb-0">{{ report.description|truncatechars:100 }}</p>
+        </div>
+    `, { maxWidth: 250 }).openPopup();
+    {% endif %}
+});
+</script>
+{% endblock %}

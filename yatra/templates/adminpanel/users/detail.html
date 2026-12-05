@@ -1,0 +1,190 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ target_user.full_name }} - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'adminpanel:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'adminpanel:users_list' %}">Users</a></li>
+            <li class="breadcrumb-item active">{{ target_user.full_name|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-4">
+            <!-- User Profile Card -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 100px; height: 100px;">
+                        <i class="bi bi-person-fill" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4 class="fw-bold mb-1">{{ target_user.full_name }}</h4>
+                    <p class="text-muted mb-2">{{ target_user.email }}</p>
+                    {% if target_user.phone %}
+                    <p class="text-muted mb-2"><i class="bi bi-phone me-1"></i>{{ target_user.phone }}</p>
+                    {% endif %}
+                    <span class="badge {% if target_user.is_admin_user %}bg-danger{% else %}bg-primary{% endif %} fs-6 px-3 py-2">
+                        {% if target_user.is_admin_user %}<i class="bi bi-shield-check me-1"></i>Administrator{% else %}<i class="bi bi-person me-1"></i>Traveler{% endif %}
+                    </span>
+                    <div class="mt-2">
+                        <span class="badge {% if target_user.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                            {% if target_user.is_active %}Active{% else %}Inactive{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="row g-2 text-center">
+                        <div class="col-4">
+                            <div class="fw-bold">{{ target_user.reports.count }}</div>
+                            <small class="text-muted">Reports</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold">{{ target_user.saved_routes.count }}</div>
+                            <small class="text-muted">Saved Routes</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold">{{ target_user.created_at|date:"M Y" }}</div>
+                            <small class="text-muted">Member Since</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Info -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-info-circle me-2"></i>Account Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 small">
+                        <div class="col-6 text-muted">Email</div>
+                        <div class="col-6 fw-medium">{{ target_user.email }}</div>
+                        <div class="col-6 text-muted">Role</div>
+                        <div class="col-6 fw-medium">{% if target_user.is_admin_user %}Admin{% else %}Traveler{% endif %}</div>
+                        <div class="col-6 text-muted">Status</div>
+                        <div class="col-6 fw-medium">
+                            <span class="badge {% if target_user.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if target_user.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </div>
+                        <div class="col-6 text-muted">Joined</div>
+                        <div class="col-6 fw-medium">{{ target_user.created_at|date:"F d, Y" }}</div>
+                        <div class="col-6 text-muted">Last Login</div>
+                        <div class="col-6 fw-medium">{{ target_user.last_login|date:"F d, Y H:i"|default:"Never" }}</div>
+                        <div class="col-6 text-muted">Verified Reports</div>
+                        <div class="col-6 fw-medium text-success">{{ target_user.reports.filter.status_verified.count }}</div>
+                        <div class="col-6 text-muted">Pending Reports</div>
+                        <div class="col-6 fw-medium text-warning">{{ target_user.reports.filter.status_pending.count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#reports-tab">
+                        <i class="bi bi-file-earmark-text me-1"></i>Reports ({{ reports.count }})
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#routes-tab">
+                        <i class="bi bi-bookmark-heart me-1"></i>Saved Routes ({{ saved_routes.count }})
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Reports Tab -->
+                <div class="tab-pane fade show active" id="reports-tab">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            {% if reports %}
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Road</th>
+                                            <th>Type</th>
+                                            <th>Status</th>
+                                            <th>Description</th>
+                                            <th>Submitted</th>
+                                            <th>Reviewed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for report in reports %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'roads:detail' report.road.pk %}" class="fw-medium">{{ report.road.name }}</a>
+                                            </td>
+                                            <td><span class="badge bg-secondary">{{ report.get_report_type_display }}</span></td>
+                                            <td><span class="badge {{ report.badge_class }}">{{ report.get_status_display }}</span></td>
+                                            <td class="text-truncate-2" style="max-width: 300px;">{{ report.description }}</td>
+                                            <td class="small">{{ report.created_at|date:"M d, Y" }}</td>
+                                            <td class="small">
+                                                {% if report.reviewed_at %}
+                                                {{ report.reviewed_at|date:"M d, Y" }} by {{ report.reviewed_by.full_name }}
+                                                {% else %}
+                                                <span class="text-muted">—</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-file-earmark-text fs-1"></i>
+                                <p class="mb-0 mt-2">No reports submitted</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Saved Routes Tab -->
+                <div class="tab-pane fade" id="routes-tab">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            {% if saved_routes %}
+                            <div class="list-group list-group-flush">
+                                {% for route in saved_routes %}
+                                <div class="list-group-item border-0 px-4 py-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="fw-bold mb-1">{{ route.name }}</h6>
+                                            <div class="d-flex align-items-center text-muted small mb-1">
+                                                <i class="bi bi-geo-alt-fill text-success me-1"></i>
+                                                <span>{{ route.origin_name }}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center text-muted small">
+                                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                                <span>{{ route.destination_name }}</span>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">Saved {{ route.created_at|timesince }} ago</small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-bookmark fs-1"></i>
+                                <p class="mb-0 mt-2">No saved routes</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

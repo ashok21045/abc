@@ -1,0 +1,243 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Review Report - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'adminpanel:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'adminpanel:reports_list' %}">Reports</a></li>
+            <li class="breadcrumb-item active">{{ report.road.name|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Report Card -->
+            <div class="card shadow-sm mb-4" style="border-left: 5px solid; border-left-color: {% if report.status == 'verified' %}#28a745{% elif report.status == 'pending' %}#ffc107{% else %}#dc3545{% endif %};">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge {{ report.badge_class }} fs-6 px-3 py-2 mb-2">{{ report.get_status_display }}</span>
+                            <span class="badge bg-secondary ms-2">{{ report.get_report_type_display }}</span>
+                            <h4 class="fw-bold mt-2 mb-1">{{ report.road.name }}</h4>
+                        </div>
+                        <small class="text-muted">{{ report.created_at|date:"F d, Y H:i" }}</small>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Submitted by</small>
+                            <a href="{% url 'adminpanel:user_detail' report.user.pk %}" class="fw-semibold">{{ report.user.full_name }}</a>
+                            <br><small class="text-muted">{{ report.user.email }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Road</small>
+                            <a href="{% url 'roads:detail' report.road.pk %}" class="fw-semibold">{{ report.road.name }}</a>
+                            <br><span class="badge bg-secondary">{{ report.road.highway_code }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Submitted</small>
+                            <span>{{ report.created_at|date:"F d, Y H:i" }}</span>
+                        </div>
+                        {% if report.reviewed_at %}
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Reviewed</small>
+                            <span>{{ report.reviewed_at|date:"F d, Y H:i" }} by {{ report.reviewed_by.full_name }}</span>
+                        </div>
+                        {% endif %}
+                        {% if report.latitude and report.longitude %}
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Location</small>
+                            <span>{{ report.latitude }}, {{ report.longitude }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+                    <p class="lead mb-3">{{ report.description }}</p>
+
+                    {% if report.photo %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Attached Photo</small>
+                        <img src="{{ report.photo.url }}" alt="Report photo" class="img-thumbnail" style="max-height: 300px;">
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Map -->
+            {% if report.latitude and report.longitude %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-map me-2"></i>Reported Location</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="admin-report-map" style="height: 300px;"></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Review Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-person-check me-2"></i>Review Report</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.status.id_for_label }}" class="form-label fw-bold">New Status <span class="text-danger">*</span></label>
+                            {{ form.status }}
+                            {% if form.status.errors %}<div class="invalid-feedback d-block">{{ form.status.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.admin_notes.id_for_label }}" class="form-label fw-bold">Admin Notes</label>
+                            {{ form.admin_notes }}
+                            {% if form.admin_notes.errors %}<div class="invalid-feedback d-block">{{ form.admin_notes.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle me-2"></i>Update Status
+                            </button>
+                            <a href="{% url 'adminpanel:reports_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Verify & Update Road Condition (for condition reports) -->
+            {% if report.report_type == 'condition' and report.status != 'verified' %}
+            <div class="card shadow-sm border-success">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-lightning me-2"></i>Quick Verify & Update Road Condition</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-white-50 mb-3">Verify this report AND update the road condition in one action.</p>
+                    <form id="quick-verify-form">
+                        {% csrf_token %}
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">New Road Status <span class="text-danger">*</span></label>
+                                <select name="road_status" class="form-select" required>
+                                    <option value="">Select status</option>
+                                    {% for value, label in roads.models.RoadCondition.STATUS_CHOICES %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Condition Description <span class="text-danger">*</span></label>
+                            <textarea name="condition_description" class="form-control" rows="3" required placeholder="Describe the current road condition..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check2-all me-2"></i>Verify & Update Road
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize map if coordinates exist
+    {% if report.latitude and report.longitude %}
+    const map = YATRA_MAP.init('admin-report-map', {
+        defaultCenter: [{{ report.latitude }}, {{ report.longitude }}],
+        defaultZoom: 13,
+    });
+
+    const marker = L.marker([{{ report.latitude }}, {{ report.longitude }}], {
+        icon: L.divIcon({
+            className: 'custom-marker',
+            html: '<div class="marker-inner">📍</div>',
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+        })
+    }).addTo(map);
+
+    marker.bindPopup(`
+        <div class="road-popup">
+            <h6 class="mb-1">{{ report.road.name }}</h6>
+            <small class="text-muted">{{ report.get_report_type_display }}</small>
+            <hr class="my-2">
+            <span class="badge {{ report.badge_class }}">{{ report.get_status_display }}</span>
+            <p class="small mt-2 mb-0">{{ report.description|truncatechars:100 }}</p>
+        </div>
+    `, { maxWidth: 250 }).openPopup();
+    {% endif %}
+
+    // Quick verify form
+    const quickForm = document.getElementById('quick-verify-form');
+    if (quickForm) {
+        quickForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            formData.append('csrfmiddlewaretoken', getCsrfToken());
+
+            const btn = this.querySelector('button[type="submit"]');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+            fetch(`/adminpanel/reports/{{ report.pk }}/verify-update/`, {
+                method: 'POST',
+                body: formData,
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    YATRA.showToast(data.message, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    YATRA.showToast(data.error, 'danger');
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                YATRA.showToast('Error: ' + err.message, 'danger');
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            });
+        });
+    }
+
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

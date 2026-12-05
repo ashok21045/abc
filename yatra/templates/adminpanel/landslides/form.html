@@ -1,0 +1,91 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:landslides_list' %}">Landslides</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>{{ title }} Landslide Zone</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.road.id_for_label }}" class="form-label fw-bold">Road <span class="text-danger">*</span></label>
+                                {{ form.road }}
+                                {% if form.road.errors %}<div class="invalid-feedback d-block">{{ form.road.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.location_name.id_for_label }}" class="form-label fw-bold">Location Name <span class="text-danger">*</span></label>
+                                {{ form.location_name }}
+                                {% if form.location_name.errors %}<div class="invalid-feedback d-block">{{ form.location_name.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.latitude.id_for_label }}" class="form-label fw-bold">Latitude <span class="text-danger">*</span></label>
+                                {{ form.latitude }}
+                                {% if form.latitude.errors %}<div class="invalid-feedback d-block">{{ form.latitude.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.longitude.id_for_label }}" class="form-label fw-bold">Longitude <span class="text-danger">*</span></label>
+                                {{ form.longitude }}
+                                {% if form.longitude.errors %}<div class="invalid-feedback d-block">{{ form.longitude.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.severity.id_for_label }}" class="form-label fw-bold">Severity <span class="text-danger">*</span></label>
+                                {{ form.severity }}
+                                {% if form.severity.errors %}<div class="invalid-feedback d-block">{{ form.severity.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.status.id_for_label }}" class="form-label fw-bold">Status <span class="text-danger">*</span></label>
+                                {{ form.status }}
+                                {% if form.status.errors %}<div class="invalid-feedback d-block">{{ form.status.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.description.id_for_label }}" class="form-label fw-bold">Description</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="invalid-feedback d-block">{{ form.description.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-{{ action|lower }}{% if action == 'Create' %}-circle{% else %}-check{% endif %} me-2"></i>{{ action }} Zone
+                            </button>
+                            <a href="{% url 'adminpanel:landslides_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

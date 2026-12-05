@@ -1,0 +1,144 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ alert.title }} - YATRA{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'reports_alerts:alerts_list' %}">Alerts</a></li>
+            <li class="breadcrumb-item active">{{ alert.title|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Alert Card -->
+            <div class="card shadow-sm border-0 mb-4" style="border-left: 5px solid; border-left-color: {% if alert.severity == 'info' %}#0dcaf0{% elif alert.severity == 'warning' %}#ffc107{% else %}#dc3545{% endif %};">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge {{ alert.badge_class }} fs-6 px-3 py-2 mb-2">{{ alert.get_severity_display }}</span>
+                            <h2 class="fw-bold mb-1">{{ alert.title }}</h2>
+                        </div>
+                        <small class="text-muted">{{ alert.created_at|date:"F d, Y H:i" }}</small>
+                    </div>
+
+                    <p class="lead mb-3">{{ alert.message }}</p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Road</small>
+                            <a href="{% url 'roads:detail' alert.road.pk %}" class="fw-semibold text-decoration-none">
+                                <i class="bi bi-road me-1"></i>{{ alert.road.name }}
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Highway</small>
+                            <span class="badge bg-secondary">{{ alert.road.highway_code }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">District</small>
+                            <span>{{ alert.road.get_district_display }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Posted by</small>
+                            <span>{{ alert.created_by.full_name }}</span>
+                        </div>
+                        {% if alert.expires_at %}
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Expires</small>
+                            <span class="text-warning fw-medium"><i class="bi bi-clock me-1"></i>{{ alert.expires_at|date:"F d, Y H:i" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Road Map -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-map me-2"></i>Road Location</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="alert-map" style="height: 300px; border-radius: 0 0 1rem 1rem;"></div>
+                </div>
+            </div>
+
+            <!-- Related Links -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-link-45deg me-2"></i>Related Actions</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'roads:detail' alert.road.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-road me-2"></i>View Road Details
+                        </a>
+                        <a href="{% url 'navigation:navigation' %}?dest={{ alert.road.latitude }},{{ alert.road.longitude }}" class="btn btn-outline-success">
+                            <i class="bi bi-signpost me-2"></i>Navigate to Road
+                        </a>
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'reports_alerts:submit_report' %}?road={{ alert.road.pk }}" class="btn btn-outline-warning">
+                            <i class="bi bi-plus-circle me-2"></i>Submit Report
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'reports_alerts:alerts_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Back to Alerts
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize alert map
+    const map = YATRA_MAP.init('alert-map', {
+        defaultCenter: [{{ alert.road.latitude }}, {{ alert.road.longitude }}],
+        defaultZoom: 11,
+    });
+
+    // Add road marker
+    const roadMarker = L.marker([{{ alert.road.latitude }}, {{ alert.road.longitude }}], {
+        icon: YATRA_MAP.createMarkerIcon('road', '🛣️'),
+    }).addTo(map);
+
+    roadMarker.bindPopup(`
+        <div class="road-popup">
+            <h6 class="mb-1">{{ alert.road.name }}</h6>
+            <small class="text-muted">{{ alert.road.highway_code }}</small>
+            <hr class="my-2">
+            <span class="badge {{ alert.badge_class }}">{{ alert.get_severity_display }}</span>
+            <p class="small mt-2 mb-0">{{ alert.title }}</p>
+        </div>
+    `, { maxWidth: 250 }).openPopup();
+
+    // Add landslide zones for this road
+    {% for zone in alert.road.landslide_zones_active %}
+    L.circleMarker([{{ zone.latitude }}, {{ zone.longitude }}], {
+        radius: 10,
+        fillColor: '{{ zone.severity|yesno:"#28a745,#ffc107,#dc3545,#6c4a2b" }}',
+        color: '#fff',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9,
+    }).addTo(map).bindPopup(`
+        <div class="landslide-popup">
+            <h6 class="mb-1 text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ zone.location_name }}</h6>
+            <hr class="my-2">
+            <span class="badge bg-{{ zone.severity|yesno:"success,warning,danger,dark" }}">{{ zone.get_severity_display }}</span>
+            <span class="badge bg-secondary ms-1">{{ zone.get_status_display }}</span>
+            {% if zone.description %}<div class="mt-2 small">{{ zone.description }}</div>{% endif %}
+        </div>
+    `, { maxWidth: 250 });
+    {% endfor %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - YATRA{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="fw-bold mb-1">Welcome back, {{ user.full_name|truncatechars:20 }}!</h1>
+            <p class="text-muted mb-0">Here's your travel overview</p>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-primary text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">My Reports</div>
+                            <div class="stat-value">{{ total_reports }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-warning text-dark h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Pending</div>
+                            <div class="stat-value">{{ pending_reports }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-success text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Verified</div>
+                            <div class="stat-value">{{ verified_reports }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-info text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Saved Routes</div>
+                            <div class="stat-value">{{ saved_routes_count }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-bookmark-heart"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-lightning-fill me-2 text-primary"></i>Quick Actions</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'reports_alerts:submit_report' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-2"></i>Submit Report
+                        </a>
+                        <a href="{% url 'navigation:navigation' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-signpost-fill me-2"></i>Plan Route
+                        </a>
+                        <a href="{% url 'roads:list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-road me-2"></i>Check Roads
+                        </a>
+                        <a href="{% url 'reports_alerts:alerts_list' %}" class="btn btn-outline-warning">
+                            <i class="bi bi-bell me-2"></i>View Alerts
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Alerts & Closed Roads -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Active Alerts</h5>
+                    <a href="{% url 'reports_alerts:alerts_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if active_alerts %}
+                    <div class="list-group list-group-flush">
+                        {% for alert in active_alerts %}
+                        <a href="{% url 'reports_alerts:alert_detail' alert.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge {{ alert.badge_class }} me-2">{{ alert.get_severity_display }}</span>
+                                    <strong class="d-block">{{ alert.title }}</strong>
+                                    <small class="text-muted">{{ alert.road.name }}</small>
+                                </div>
+                                <small class="text-muted">{{ alert.created_at|timesince }} ago</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-bell-slash fs-1"></i>
+                        <p class="mb-0 mt-2">No active alerts</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-x-octagon-fill me-2 text-danger"></i>Closed / Landslide Roads</h5>
+                    <a href="{% url 'roads:list' %}?status=closed" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if closed_roads %}
+                    <div class="list-group list-group-flush">
+                        {% for condition in closed_roads %}
+                        <a href="{% url 'roads:detail' condition.road.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge badge-status-{{ condition.status }} me-2">{{ condition.get_status_display }}</span>
+                                    <strong class="d-block">{{ condition.road.name }}</strong>
+                                    <small class="text-muted">{{ condition.road.highway_code }} · {{ condition.road.district }}</small>
+                                </div>
+                                <small class="text-muted">{{ condition.reported_at|timesince }} ago</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-check-circle fs-1 text-success"></i>
+                        <p class="mb-0 mt-2">All major roads are open</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Reports & Saved Routes -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Recent Reports</h5>
+                    <a href="{% url 'reports_alerts:my_reports' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_reports %}
+                    <div class="list-group list-group-flush">
+                        {% for report in recent_reports %}
+                        <a href="{% url 'reports_alerts:report_detail' report.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge {{ report.badge_class }} me-2">{{ report.get_status_display }}</span>
+                                    <strong class="d-block">{{ report.road.name }}</strong>
+                                    <small class="text-muted">{{ report.get_report_type_display }} · {{ report.created_at|timesince }} ago</small>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-file-earmark-text fs-1"></i>
+                        <p class="mb-0 mt-2">No reports submitted yet</p>
+                        <a href="{% url 'reports_alerts:submit_report' %}" class="btn btn-sm btn-primary mt-2">Submit First Report</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-bookmark-heart me-2 text-danger"></i>Saved Routes</h5>
+                    <a href="{% url 'reports_alerts:saved_routes' %}" class="btn btn-sm btn-outline-primary">Manage</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if saved_routes %}
+                    <div class="list-group list-group-flush">
+                        {% for route in saved_routes %}
+                        <a href="{% url 'navigation:navigation' %}?origin={{ route.origin.lat }},{{ route.origin.lng }}&dest={{ route.destination.lat }},{{ route.destination.lng }}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong class="d-block">{{ route.name }}</strong>
+                                    <small class="text-muted">{{ route.origin_name }} → {{ route.destination_name }}</small>
+                                </div>
+                                <small class="text-muted">{{ route.created_at|timesince }} ago</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-bookmark fs-1"></i>
+                        <p class="mb-0 mt-2">No saved routes</p>
+                        <a href="{% url 'navigation:navigation' %}" class="btn btn-sm btn-primary mt-2">Plan & Save Route</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

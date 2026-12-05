@@ -1,0 +1,200 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Manage Alerts - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="fw-bold mb-1"><i class="bi bi-bell me-2"></i>Manage Alerts</h1>
+            <p class="text-muted mb-0">{{ page_obj.paginator.count }} total alerts</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{% url 'reports_alerts:admin_alert_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus me-2"></i>Create Alert
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Severity</label>
+                    <select name="severity" class="form-select">
+                        <option value="">All Severities</option>
+                        {% for value, label in form.fields.severity.choices %}
+                        <option value="{{ value }}" {% if severity_filter == value %}selected{% endif %}><span class="badge {% if value == 'info' %}bg-info{% elif value == 'warning' %}bg-warning text-dark{% else %}bg-danger{% endif %} me-1"></span>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Status</label>
+                    <select name="active" class="form-select">
+                        <option value="">All</option>
+                        <option value="true" {% if active_filter == 'true' %}selected{% endif %}>Active</option>
+                        <option value="false" {% if active_filter == 'false' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Road</label>
+                    <select name="road" class="form-select">
+                        <option value="">All Roads</option>
+                        {% for r in roads %}
+                        <option value="{{ r.pk }}" {% if road_filter == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Search</label>
+                    <input type="text" name="search" class="form-control" placeholder="Title, message, road..." value="{{ search_query }}">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alerts Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if page_obj.object_list %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Road</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Message Preview</th>
+                            <th>Created</th>
+                            <th>By</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alert in page_obj.object_list %}
+                        <tr>
+                            <td><strong>{{ alert.title }}</strong></td>
+                            <td><a href="{% url 'roads:detail' alert.road.pk %}">{{ alert.road.name }}</a></td>
+                            <td><span class="badge {{ alert.badge_class }}">{{ alert.get_severity_display }}</span></td>
+                            <td>
+                                <button class="btn btn-sm {% if alert.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %} toggle-alert-btn"
+                                        data-alert-id="{{ alert.pk }}"
+                                        data-current="{{ alert.is_active|yesno:'true,false' }}">
+                                    {% if alert.is_active %}
+                                        <i class="bi bi-bell-fill me-1"></i>Active
+                                    {% else %}
+                                        <i class="bi bi-bell-slash me-1"></i>Inactive
+                                    {% endif %}
+                                </button>
+                            </td>
+                            <td class="text-truncate-2" style="max-width: 300px;">{{ alert.message }}</td>
+                            <td class="small">{{ alert.created_at|date:"M d, Y H:i" }}</td>
+                            <td class="small">{{ alert.created_by.full_name }}</td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'reports_alerts:admin_alert_edit' alert.pk %}" class="btn btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'reports_alerts:admin_alert_delete' alert.pk %}" class="btn btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <div class="card-footer bg-white border-0">
+                <nav aria-label="Alerts pagination">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
+                        {% endif %}
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-bell fs-1 text-muted"></i>
+                <h4 class="mt-3 text-muted">No alerts</h4>
+                <a href="{% url 'reports_alerts:admin_alert_create' %}" class="btn btn-primary mt-2"><i class="bi bi-plus me-2"></i>Create First Alert</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle alert active status
+    document.querySelectorAll('.toggle-alert-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const alertId = this.dataset.alertId;
+            const current = this.dataset.current === 'true';
+            const newStatus = !current;
+
+            const originalHtml = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+            fetch(`/adminpanel/alerts/${alertId}/toggle/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken() },
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    this.dataset.current = newStatus;
+                    this.classList.remove('btn-outline-success', 'btn-outline-secondary');
+                    this.classList.add(newStatus ? 'btn-outline-success' : 'btn-outline-secondary');
+                    this.innerHTML = newStatus
+                        ? '<i class="bi bi-bell-fill me-1"></i>Active'
+                        : '<i class="bi bi-bell-slash me-1"></i>Inactive';
+                    YATRA.showToast(data.message, 'success');
+                } else {
+                    YATRA.showToast(data.error, 'danger');
+                    this.innerHTML = originalHtml;
+                }
+                this.disabled = false;
+            });
+        });
+    });
+
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base/base.html' %}
+
+{% block title %}403 - Access Denied - YATRA{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-5">
+                    <div class="text-danger mb-3" style="font-size: 4rem;">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h1 class="fw-bold mb-3">Access Denied</h1>
+                    <p class="text-muted mb-4">You don't have permission to access this page.</p>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:dashboard' %}" class="btn btn-primary">
+                            <i class="bi bi-house-door-fill me-2"></i>Go to Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

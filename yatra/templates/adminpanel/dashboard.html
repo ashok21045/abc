@@ -1,0 +1,423 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - YATRA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border-radius: 1rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.15) !important;
+    }
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .admin-nav-card {
+        transition: all 0.2s;
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .admin-nav-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="fw-bold mb-1"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h1>
+            <p class="text-muted mb-0">System overview and quick actions</p>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-primary text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Total Roads</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.total_roads }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-road"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-success text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Active Travelers</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.total_users }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-warning text-dark shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-dark">Pending Reports</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.pending_reports }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-30">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-danger text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Active Alerts</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.active_alerts }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-bell"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- More Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-info text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Closed/Landslide Roads</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.closed_roads }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-x-octagon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-dark text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Landslide Zones</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.landslide_zones }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-secondary text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-white-50">Heavy Traffic Roads</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.heavy_traffic }}</div>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-20">
+                            <i class="bi bi-car-front"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card bg-light text-dark border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label text-muted">Admins</div>
+                            <div class="stat-value fs-2 fw-bold">{{ stats.total_admins }}</div>
+                        </div>
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Navigation Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h5 class="fw-bold mb-3"><i class="bi bi-grid me-2"></i>Management Sections</h5>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:roads_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary mx-auto mb-3">
+                            <i class="bi bi-road"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Roads</h6>
+                        <p class="text-muted small mb-0">{{ stats.total_roads }} highway sections</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:conditions_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-warning bg-opacity-10 text-warning mx-auto mb-3">
+                            <i class="bi bi-sliders"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Conditions</h6>
+                        <p class="text-muted small mb-0">Update road status</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:landslides_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Landslides</h6>
+                        <p class="text-muted small mb-0">{{ stats.landslide_zones }} active zones</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:traffic_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto mb-3">
+                            <i class="bi bi-car-front"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Traffic</h6>
+                        <p class="text-muted small mb-0">{{ stats.heavy_traffic }} heavy traffic</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:reports_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-info bg-opacity-10 text-info mx-auto mb-3">
+                            <i class="bi bi-file-earmark-check"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Reports</h6>
+                        <p class="text-muted small mb-0">{{ stats.pending_reports }} pending review</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:alerts_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3">
+                            <i class="bi bi-bell"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Alerts</h6>
+                        <p class="text-muted small mb-0">{{ stats.active_alerts }} active</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'adminpanel:users_list' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-secondary bg-opacity-10 text-secondary mx-auto mb-3">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Users</h6>
+                        <p class="text-muted small mb-0">{{ stats.total_users }} travelers</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <a href="{% url 'django-admin:index' %}" class="text-decoration-none">
+                <div class="card admin-nav-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="stat-icon bg-dark bg-opacity-10 text-dark mx-auto mb-3">
+                            <i class="bi bi-gear"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">Django Admin</h6>
+                        <p class="text-muted small mb-0">Full admin interface</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row g-4">
+        <!-- Recent Reports -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-text me-2"></i>Recent Reports</h5>
+                    <a href="{% url 'adminpanel:reports_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_reports %}
+                    <div class="list-group list-group-flush">
+                        {% for report in recent_reports %}
+                        <a href="{% url 'adminpanel:report_detail' report.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge {{ report.badge_class }} me-2">{{ report.get_status_display }}</span>
+                                    <strong class="d-block">{{ report.road.name }}</strong>
+                                    <small class="text-muted">{{ report.user.full_name }} · {{ report.created_at|timesince }} ago</small>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-file-earmark-text fs-1"></i>
+                        <p class="mb-0 mt-2">No reports yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Alerts -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bell me-2"></i>Recent Alerts</h5>
+                    <a href="{% url 'adminpanel:alerts_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_alerts %}
+                    <div class="list-group list-group-flush">
+                        {% for alert in recent_alerts %}
+                        <a href="{% url 'adminpanel:alerts_list' %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge {{ alert.badge_class }} me-2">{{ alert.get_severity_display }}</span>
+                                    <strong class="d-block">{{ alert.title }}</strong>
+                                    <small class="text-muted">{{ alert.road.name }} · {{ alert.created_at|timesince }} ago</small>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-bell fs-1"></i>
+                        <p class="mb-0 mt-2">No alerts yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Conditions -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-sliders me-2"></i>Recent Condition Updates</h5>
+                    <a href="{% url 'adminpanel:conditions_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_conditions %}
+                    <div class="list-group list-group-flush">
+                        {% for condition in recent_conditions %}
+                        <a href="{% url 'roads:detail' condition.road.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge badge-status-{{ condition.status }} me-2">{{ condition.get_status_display }}</span>
+                                    <strong class="d-block">{{ condition.road.name }}</strong>
+                                    <small class="text-muted">{{ condition.description|truncatechars:60 }} · {{ condition.reported_at|timesince }} ago</small>
+                                </div>
+                                {% if condition.is_verified %}
+                                <i class="bi bi-check-circle text-success"></i>
+                                {% endif %}
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-sliders fs-1"></i>
+                        <p class="mb-0 mt-2">No condition updates</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Problem Roads -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-danger">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-exclamation-octagon me-2"></i>Roads Needing Attention</h5>
+                    <span class="badge bg-light text-danger">{{ problem_roads.count }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if problem_roads %}
+                    <div class="list-group list-group-flush">
+                        {% for condition in problem_roads %}
+                        <a href="{% url 'roads:detail' condition.road.pk %}" class="list-group-item list-group-item-action border-0 px-3 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge badge-status-{{ condition.status }} me-2">{{ condition.get_status_display }}</span>
+                                    <strong class="d-block">{{ condition.road.name }}</strong>
+                                    <small class="text-muted">{{ condition.road.highway_code }} · {{ condition.description|truncatechars:50 }}</small>
+                                </div>
+                                <small class="text-muted">{{ condition.reported_at|timesince }} ago</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-check-circle fs-1 text-success"></i>
+                        <p class="mb-0 mt-2 text-muted">All roads are clear</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

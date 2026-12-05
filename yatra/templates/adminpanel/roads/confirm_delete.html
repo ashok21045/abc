@@ -1,0 +1,42 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Delete Road - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-trash fs-1 text-danger"></i>
+                        <h5 class="mt-3 mb-2">Delete "{{ road.name }}"?</h5>
+                        <p class="text-muted">This will deactivate the road (soft delete). All related conditions, traffic data, and landslide zones will remain but the road won't be visible to the public.</p>
+                        <div class="alert alert-warning">
+                            <strong>Highway:</strong> {{ road.highway_code }}<br>
+                            <strong>District:</strong> {{ road.get_district_display }}<br>
+                            <strong>Length:</strong> {{ road.length_km }} km
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-trash me-2"></i>Yes, Deactivate Road
+                            </button>
+                            <a href="{% url 'adminpanel:roads_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

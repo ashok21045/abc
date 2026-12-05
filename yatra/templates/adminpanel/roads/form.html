@@ -1,0 +1,131 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - YATRA Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'adminpanel:roads_list' %}">Roads</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-road me-2"></i>{{ title }}</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Basic Info -->
+                        <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-info-circle me-2"></i>Basic Information</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">Road Name <span class="text-danger">*</span></label>
+                                {{ form.name }}
+                                {% if form.name.errors %}<div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.highway_code.id_for_label }}" class="form-label fw-bold">Highway Code <span class="text-danger">*</span></label>
+                                {{ form.highway_code }}
+                                {% if form.highway_code.errors %}<div class="invalid-feedback d-block">{{ form.highway_code.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.start_point.id_for_label }}" class="form-label fw-bold">Start Point <span class="text-danger">*</span></label>
+                                {{ form.start_point }}
+                                {% if form.start_point.errors %}<div class="invalid-feedback d-block">{{ form.start_point.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for "{{ form.end_point.id_for_label }}" class="form-label fw-bold">End Point <span class="text-danger">*</span></label>
+                                {{ form.end_point }}
+                                {% if form.end_point.errors %}<div class="invalid-feedback d-block">{{ form.end_point.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.district.id_for_label }}" class="form-label fw-bold">District <span class="text-danger">*</span></label>
+                                {{ form.district }}
+                                {% if form.district.errors %}<div class="invalid-feedback d-block">{{ form.district.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.length_km.id_for_label }}" class="form-label fw-bold">Length (km) <span class="text-danger">*</span></label>
+                                {{ form.length_km }}
+                                {% if form.length_km.errors %}<div class="invalid-feedback d-block">{{ form.length_km.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Coordinates -->
+                        <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-geo-alt me-2"></i>Coordinates (Midpoint)</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="{{ form.latitude.id_for_label }}" class="form-label fw-bold">Latitude <span class="text-danger">*</span></label>
+                                {{ form.latitude }}
+                                {% if form.latitude.errors %}<div class="invalid-feedback d-block">{{ form.latitude.errors.0 }}</div>{% endif %}
+                                <div class="form-text">26.0 - 31.0 (Nepal range)</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.longitude.id_for_label }}" class="form-label fw-bold">Longitude <span class="text-danger">*</span></label>
+                                {{ form.longitude }}
+                                {% if form.longitude.errors %}<div class="invalid-feedback d-block">{{ form.longitude.errors.0 }}</div>{% endif %}
+                                <div class="form-text">80.0 - 89.0 (Nepal range)</div>
+                            </div>
+                        </div>
+
+                        <!-- Start/End Coordinates (Optional) -->
+                        <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-signpost-split me-2"></i>Start/End Coordinates (Optional - for route drawing)</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label for="{{ form.start_latitude.id_for_label }}" class="form-label">Start Lat</label>
+                                {{ form.start_latitude }}
+                            </div>
+                            <div class="col-md-3">
+                                <label for="{{ form.start_longitude.id_for_label }}" class="form-label">Start Lng</label>
+                                {{ form.start_longitude }}
+                            </div>
+                            <div class="col-md-3">
+                                <label for="{{ form.end_latitude.id_for_label }}" class="form-label">End Lat</label>
+                                {{ form.end_latitude }}
+                            </div>
+                            <div class="col-md-3">
+                                <label for="{{ form.end_longitude.id_for_label }}" class="form-label">End Lng</label>
+                                {{ form.end_longitude }}
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label fw-bold" for="{{ form.is_active.id_for_label }}">Active (visible to public)</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-{{ action|lower }}{% if action == 'Create' %}-circle{% else %}-check{% endif %} me-2"></i>{{ action }} Road
+                            </button>
+                            <a href="{% url 'adminpanel:roads_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

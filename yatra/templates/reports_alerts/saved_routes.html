@@ -1,0 +1,95 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}My Saved Routes - YATRA{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Save New Route Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Save New Route</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="save-route-form">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-12">
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12">
+                                {{ form.origin }}
+                                {{ form.destination }}
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-bookmark-heart me-2"></i>Save Route
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="form-text mt-2">
+                        <i class="bi bi-info-circle me-1"></i>Use the <a href="{% url 'navigation:navigation' %}">Navigation</a> page to plan a route, then save it here.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saved Routes List -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bookmark-heart me-2"></i>Your Saved Routes</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if routes %}
+                    <div class="list-group list-group-flush">
+                        {% for route in routes %}
+                        <div class="list-group-item border-0 px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ route.name }}</h6>
+                                    <div class="d-flex align-items-center text-muted small mb-1">
+                                        <i class="bi bi-geo-alt-fill text-success me-1"></i>
+                                        <span>{{ route.origin_name }}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center text-muted small">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                        <span>{{ route.destination_name }}</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'navigation:navigation' %}?origin={{ route.origin.lat }},{{ route.origin.lng }}&dest={{ route.destination.lat }},{{ route.destination.lng }}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-signpost me-1"></i>Navigate
+                                    </a>
+                                    <form action="{% url 'reports_alerts:delete_saved_route' route.pk %}" method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this saved route?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            <small class="text-muted">Saved {{ route.created_at|timesince }} ago</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-bookmark fs-1 text-muted"></i>
+                        <h4 class="mt-3 text-muted">No saved routes</h4>
+                        <p class="text-muted">Plan a route on the Navigation page and save it here for quick access</p>
+                        <a href="{% url 'navigation:navigation' %}" class="btn btn-primary mt-2">
+                            <i class="bi bi-plus me-2"></i>Plan a Route
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

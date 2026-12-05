@@ -1,0 +1,404 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Navigation - YATRA{% endblock %}
+
+{% block extra_css %}
+<style>
+    #nav-map { height: 500px; border-radius: 1rem; }
+    .search-input-wrapper .form-control { padding-left: 2.75rem; }
+    .search-input-wrapper .search-icon { left: 0.875rem; }
+    .route-info-panel { min-height: 200px; }
+    @media (max-width: 767.98px) {
+        #nav-map { height: 400px; }
+        .route-info-panel { min-height: auto; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-3 px-md-4">
+    <div class="row g-3">
+        <!-- Left Panel: Search & Route Info -->
+        <div class="col-lg-4 col-xl-3">
+            <div class="card shadow-sm h-100 d-flex flex-column">
+                <div class="card-header bg-white border-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-signpost-split me-2"></i>Navigation</h5>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="YATRA_MAP.locateUser()" title="My Location">
+                            <i class="bi bi-geo-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body flex-fill d-flex flex-column p-3">
+
+                    <!-- Origin Input -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-success me-1"></i>From</label>
+                        <div class="search-input-wrapper position-relative">
+                            <i class="bi bi-search search-icon"></i>
+                            <input type="text" id="origin-name" class="form-control" placeholder="Enter origin (e.g., Kathmandu, Narayanghat)" autocomplete="off">
+                            <input type="hidden" id="origin-coords">
+                        </div>
+                        <div id="origin-results" class="search-results-dropdown"></div>
+                    </div>
+
+                    <!-- Swap Button -->
+                    <div class="text-center my-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" onclick="swapOriginDestination()" title="Swap">
+                            <i class="bi bi-arrow-up-down"></i>
+                        </button>
+                    </div>
+
+                    <!-- Destination Input -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-danger me-1"></i>To</label>
+                        <div class="search-input-wrapper position-relative">
+                            <i class="bi bi-search search-icon"></i>
+                            <input type="text" id="destination-name" class="form-control" placeholder="Enter destination (e.g., Pokhara, Mugling)" autocomplete="off">
+                            <input type="hidden" id="destination-coords">
+                        </div>
+                        <div id="destination-results" class="search-results-dropdown"></div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="button" id="calculate-route-btn" class="btn btn-primary btn-lg" onclick="calculateRoute()" disabled>
+                            <i class="bi bi-signpost-fill me-1"></i>Get Route
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="clearRoute()">
+                            <i class="bi bi-x-circle me-1"></i>Clear
+                        </button>
+                    </div>
+
+                    <!-- Route Info Panel -->
+                    <div id="route-info" class="route-info-panel flex-fill d-none">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-compass me-2"></i>Route Details</h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <div class="stat-label">Distance</div>
+                                <div class="stat-value text-primary" id="route-distance">--</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-label">Duration</div>
+                                <div class="stat-value text-success" id="route-duration">--</div>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="saveRoute()">
+                                <i class="bi bi-bookmark-heart me-1"></i>Save Route
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="shareRoute()">
+                                <i class="bi bi-share me-1"></i>Share
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Warnings Container -->
+                    <div id="route-warnings" class="mt-3"></div>
+
+                    <!-- Layer Toggles -->
+                    <div class="mt-auto pt-3 border-top">
+                        <h6 class="fw-bold mb-2 small">Map Layers</h6>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="toggle-roads" checked onchange="YATRA_MAP.toggleRoadConditions(this.checked)">
+                            <label class="form-check-label small" for="toggle-roads">Road Conditions</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="toggle-landslides" checked onchange="YATRA_MAP.toggleLandslides(this.checked)">
+                            <label class="form-check-label small" for="toggle-landslides">Landslide Zones</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="toggle-traffic" onchange="toggleTrafficLayer(this.checked)">
+                            <label class="form-check-label small" for="toggle-traffic">Traffic (Coming Soon)</label>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Map -->
+        <div class="col-lg-8 col-xl-9">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-body p-0">
+                    <div id="nav-map"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/map.js' %}"></script>
+<script>
+// Global variables for navigation page
+let originResultsDebounce = null;
+let destinationResultsDebounce = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize navigation map
+    const map = YATRA_MAP.init('nav-map', {
+        defaultCenter: [27.7172, 85.3240], // Kathmandu
+        defaultZoom: 8,
+    });
+
+    // Load road conditions
+    fetch('/roads/map/data/')
+        .then(r => r.json())
+        .then(data => {
+            if (data.features) YATRA_MAP.loadRoadConditions(data.features);
+        })
+        .catch(console.error);
+
+    // Load landslide zones (fetch from roads app API)
+    fetch('/roads/api/landslides/')
+        .then(r => r.json())
+        .then(data => {
+            if (data.features) YATRA_MAP.loadLandslideZones(data.features);
+        })
+        .catch(() => { /* fallback */ });
+
+    // Setup origin search
+    const originInput = document.getElementById('origin-name');
+    const originResults = document.getElementById('origin-results');
+    const originCoords = document.getElementById('origin-coords');
+
+    originInput.addEventListener('input', debounce(function() {
+        const query = this.value.trim();
+        if (query.length < 2) {
+            originResults.classList.remove('show');
+            return;
+        }
+        searchPlaces(query, originResults, (result) => {
+            YATRA_MAP.setOrigin({ lat: result.lat, lng: result.lng });
+            originInput.value = result.name;
+            originCoords.value = `${result.lat},${result.lng}`;
+            originResults.classList.remove('show');
+            updateRouteButton();
+        });
+    }, 300));
+
+    originInput.addEventListener('focus', function() {
+        if (this.value.trim().length >= 2) originResults.classList.add('show');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!originResults.contains(e.target) && e.target !== originInput) {
+            originResults.classList.remove('show');
+        }
+    });
+
+    // Setup destination search
+    const destInput = document.getElementById('destination-name');
+    const destResults = document.getElementById('destination-results');
+    const destCoords = document.getElementById('destination-coords');
+
+    destInput.addEventListener('input', debounce(function() {
+        const query = this.value.trim();
+        if (query.length < 2) {
+            destResults.classList.remove('show');
+            return;
+        }
+        searchPlaces(query, destResults, (result) => {
+            YATRA_MAP.setDestination({ lat: result.lat, lng: result.lng });
+            destInput.value = result.name;
+            destCoords.value = `${result.lat},${result.lng}`;
+            destResults.classList.remove('show');
+            updateRouteButton();
+        });
+    }, 300));
+
+    destInput.addEventListener('focus', function() {
+        if (this.value.trim().length >= 2) destResults.classList.add('show');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!destResults.contains(e.target) && e.target !== destInput) {
+            destResults.classList.remove('show');
+        }
+    });
+
+    // Check for pre-filled coordinates from URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('origin')) {
+        const [lat, lng] = urlParams.get('origin').split(',').map(parseFloat);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            YATRA_MAP.setOrigin({ lat, lng });
+            originCoords.value = `${lat},${lng}`;
+            reverseGeocode(lat, lng, originInput);
+        }
+    }
+    if (urlParams.has('dest')) {
+        const [lat, lng] = urlParams.get('dest').split(',').map(parseFloat);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            YATRA_MAP.setDestination({ lat, lng });
+            destCoords.value = `${lat},${lng}`;
+            reverseGeocode(lat, lng, destInput);
+        }
+    }
+    updateRouteButton();
+
+    // Load saved routes if user is authenticated
+    loadSavedRoutes();
+});
+
+function searchPlaces(query, resultsContainer, callback) {
+    fetch(`/navigation/geocode/?q=${encodeURIComponent(query)}`)
+        .then(r => r.json())
+        .then(data => {
+            resultsContainer.innerHTML = '';
+            if (data.results && data.results.length > 0) {
+                data.results.forEach(place => {
+                    const item = document.createElement('div');
+                    item.className = 'search-result-item';
+                    item.innerHTML = `
+                        <div class="result-name">${place.display_name.split(',')[0]}</div>
+                        <div class="result-address">${place.display_name}</div>
+                    `;
+                    item.addEventListener('click', () => callback(place));
+                    resultsContainer.appendChild(item);
+                });
+                resultsContainer.classList.add('show');
+            } else {
+                resultsContainer.classList.remove('show');
+            }
+        })
+        .catch(console.error);
+}
+
+function reverseGeocode(lat, lng, targetInput) {
+    fetch(`/navigation/reverse-geocode/?lat=${lat}&lon=${lng}`)
+        .then(r => r.json())
+        .then(data => {
+            if (targetInput && data.display_name) {
+                targetInput.value = data.display_name.split(',')[0];
+            }
+        })
+        .catch(console.error);
+}
+
+function swapOriginDestination() {
+    const originInput = document.getElementById('origin-name');
+    const destInput = document.getElementById('destination-name');
+    const originCoords = document.getElementById('origin-coords');
+    const destCoords = document.getElementById('destination-coords');
+
+    // Swap inputs
+    [originInput.value, destInput.value] = [destInput.value, originInput.value];
+    [originCoords.value, destCoords.value] = [destCoords.value, originCoords.value];
+
+    // Swap map state
+    const state = YATRA_MAP.getState();
+    if (state.origin && state.destination) {
+        YATRA_MAP.setOrigin(state.destination);
+        YATRA_MAP.setDestination(state.origin);
+    }
+}
+
+function calculateRoute() {
+    const state = YATRA_MAP.getState();
+    if (!state.origin || !state.destination) return;
+
+    // Show route info panel
+    document.getElementById('route-info').classList.remove('d-none');
+
+    // The map.js calculateRoute will handle the rest
+    YATRA_MAP.calculateRoute();
+}
+
+function clearRoute() {
+    YATRA_MAP.clearRoute();
+    document.getElementById('route-info').classList.add('d-none');
+    document.getElementById('origin-name').value = '';
+    document.getElementById('destination-name').value = '';
+    document.getElementById('origin-coords').value = '';
+    document.getElementById('destination-coords').value = '';
+    updateRouteButton();
+}
+
+function updateRouteButton() {
+    const btn = document.getElementById('calculate-route-btn');
+    const originCoords = document.getElementById('origin-coords').value;
+    const destCoords = document.getElementById('destination-coords').value;
+    btn.disabled = !(originCoords && destCoords);
+}
+
+function saveRoute() {
+    const state = YATRA_MAP.getState();
+    if (!state.origin || !state.destination) return;
+
+    const name = prompt('Enter a name for this route:');
+    if (!name) return;
+
+    fetch('/reports/save-route/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify({
+            name: name.trim(),
+            origin: { ...state.origin, name: document.getElementById('origin-name').value },
+            destination: { ...state.destination, name: document.getElementById('destination-name').value },
+        }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            YATRA.showToast('Route saved successfully!', 'success');
+        } else {
+            YATRA.showToast('Failed to save: ' + (data.error || 'Unknown error'), 'danger');
+        }
+    })
+    .catch(err => YATRA.showToast('Error: ' + err.message, 'danger'));
+}
+
+function shareRoute() {
+    const state = YATRA_MAP.getState();
+    if (!state.origin || !state.destination) return;
+
+    const url = `${window.location.origin}${window.location.pathname}?origin=${state.origin.lat},${state.origin.lng}&dest=${state.destination.lat},${state.destination.lng}`;
+    navigator.clipboard.writeText(url).then(() => {
+        YATRA.showToast('Route link copied to clipboard!', 'success');
+    }).catch(() => {
+        prompt('Copy this link:', url);
+    });
+}
+
+function toggleTrafficLayer(show) {
+    // Placeholder for traffic layer
+    console.log('Traffic layer toggle:', show);
+}
+
+function loadSavedRoutes() {
+    // Load user's saved routes for quick access
+    // This would be populated via AJAX in a real implementation
+}
+
+function getCsrfToken() {
+    const name = 'csrftoken';
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+    };
+}
+</script>
+{% endblock %}
